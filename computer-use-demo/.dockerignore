@@ -1,0 +1,13 @@
+.venv
+__pycache__
+.pytest_cache
+.ruff_cache
+.zed
+tests
+dev-requirements.txt
+pyproject.toml
+ruff.toml
+CONTRIBUTING.md
+README.md
+.gitignore
+.git

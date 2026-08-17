@@ -3,41 +3,992 @@
     <head>
         <title>Computer Use Demo</title>
         <meta name="permissions-policy" content="fullscreen=*" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
         <style>
+            * {
+                box-sizing: border-box;
+            }
             body {
                 margin: 0;
                 padding: 0;
+                height: 100vh;
                 overflow: hidden;
+                font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+                    Helvetica, Arial, sans-serif;
+                background: #1e1e1e;
+                color: #e8e8e8;
             }
             .container {
                 display: flex;
                 height: 100vh;
                 width: 100vw;
             }
-            .left {
-                flex: 1;
-                border: none;
-                height: 100vh;
+
+            /* ---------- Sessions panel (left) ---------- */
+            .sessions {
+                width: 280px;
+                min-width: 220px;
+                flex-shrink: 0;
+                display: flex;
+                flex-direction: column;
+                background: #252526;
+                border-right: 1px solid #3c3c3c;
             }
-            .right {
-                flex: 2;
+            .sessions-header {
+                padding: 10px;
+                border-bottom: 1px solid #3c3c3c;
+                display: flex;
+                flex-direction: column;
+                gap: 8px;
+            }
+            .sessions-header h2 {
+                margin: 0;
+                font-size: 14px;
+                font-weight: 600;
+                text-transform: uppercase;
+                letter-spacing: 0.05em;
+                color: #cccccc;
+            }
+            #newChatBtn {
+                padding: 8px 12px;
                 border: none;
-                height: 100vh;
+                border-radius: 6px;
+                background: #0e639c;
+                color: #fff;
+                font-size: 13px;
+                font-weight: 600;
+                cursor: pointer;
+            }
+            #newChatBtn:hover {
+                background: #1177bb;
+            }
+            #sessionSearch {
+                padding: 8px 10px;
+                border: 1px solid #3c3c3c;
+                border-radius: 6px;
+                background: #1e1e1e;
+                color: #e8e8e8;
+                font-size: 13px;
+                outline: none;
+            }
+            #sessionSearch:focus {
+                border-color: #0e639c;
+            }
+            .session-list {
+                list-style: none;
+                margin: 0;
+                padding: 6px;
+                overflow-y: auto;
+                flex: 1;
+            }
+            .session-item {
+                padding: 10px 12px;
+                border-radius: 6px;
+                cursor: pointer;
+                margin-bottom: 4px;
+                border: 1px solid transparent;
+                position: relative;
+            }
+            .session-item:hover {
+                background: #2a2d2e;
+            }
+            .session-item.active {
+                background: #37373d;
+                border-color: #0e639c;
+            }
+            .session-item .session-id {
+                font-size: 13px;
+                font-weight: 600;
+                color: #d4d4d4;
+                word-break: break-all;
+                padding-right: 20px;
+            }
+            .session-item .session-preview {
+                font-size: 12px;
+                color: #9d9d9d;
+                margin-top: 3px;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+            .session-item .session-meta {
+                font-size: 11px;
+                color: #6f6f6f;
+                margin-top: 4px;
+            }
+            .session-item .session-delete {
+                position: absolute;
+                top: 8px;
+                right: 8px;
+                background: none;
+                border: none;
+                color: #8a8a8a;
+                font-size: 14px;
+                line-height: 1;
+                cursor: pointer;
+                padding: 2px 4px;
+                border-radius: 4px;
+                visibility: hidden;
+            }
+            .session-item:hover .session-delete {
+                visibility: visible;
+            }
+            .session-item .session-delete:hover {
+                color: #f48771;
+                background: #2d2d2d;
+            }
+            .sessions-empty {
+                padding: 16px;
+                font-size: 13px;
+                color: #8a8a8a;
+                text-align: center;
+            }
+            .session-loading {
+                padding: 16px;
+                font-size: 13px;
+                color: #8a8a8a;
+                text-align: center;
+            }
+
+            /* ---------- VNC panel (center) ---------- */
+            .vnc {
+                flex: 1;
+                position: relative;
+                min-width: 0;
+            }
+            .vnc iframe {
+                width: 100%;
+                height: 100%;
+                border: none;
+            }
+            #toggleViewOnly {
+                position: absolute;
+                top: 10px;
+                left: 10px;
+                z-index: 1000;
+                padding: 6px 10px;
+                border: 1px solid #3c3c3c;
+                border-radius: 6px;
+                background: rgba(30, 30, 30, 0.85);
+                color: #e8e8e8;
+                font-size: 12px;
+                cursor: pointer;
+            }
+            #toggleViewOnly:hover {
+                background: rgba(50, 50, 50, 0.9);
+            }
+
+            /* ---------- Chat panel (right) ---------- */
+            .chat {
+                width: 400px;
+                min-width: 320px;
+                flex-shrink: 0;
+                display: flex;
+                flex-direction: column;
+                background: #1e1e1e;
+                border-left: 1px solid #3c3c3c;
+            }
+            .chat-header {
+                padding: 10px 12px;
+                border-bottom: 1px solid #3c3c3c;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 8px;
+            }
+            .chat-header .chat-title {
+                font-size: 14px;
+                font-weight: 600;
+                text-transform: uppercase;
+                letter-spacing: 0.05em;
+                color: #cccccc;
+            }
+            .chat-header .chat-session-label {
+                font-size: 12px;
+                color: #6f6f6f;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+            .chat-messages {
+                flex: 1;
+                overflow-y: auto;
+                padding: 14px;
+                display: flex;
+                flex-direction: column;
+                gap: 12px;
+            }
+            .msg {
+                max-width: 100%;
+                border-radius: 8px;
+                padding: 10px 12px;
+                font-size: 13px;
+                line-height: 1.45;
+                word-wrap: break-word;
+            }
+            .msg.user {
+                align-self: flex-end;
+                background: #0e639c;
+                color: #fff;
+            }
+            .msg.assistant {
+                align-self: flex-start;
+                background: #2a2d2e;
+                border: 1px solid #3c3c3c;
+            }
+            .msg.error {
+                align-self: flex-start;
+                background: #3b1f1f;
+                border: 1px solid #7a3a3a;
+                color: #f0b0a0;
+            }
+            .msg .text-block {
+                white-space: pre-wrap;
+            }
+            .msg .thinking-block {
+                background: #2f2b1e;
+                border: 1px solid #5a4a2a;
+                border-radius: 6px;
+                padding: 8px 10px;
+                margin-top: 6px;
+                color: #b0a088;
+                font-size: 12px;
+                white-space: pre-wrap;
+            }
+            .tool-card {
+                background: #222222;
+                border: 1px solid #3c3c3c;
+                border-radius: 8px;
+                padding: 10px 12px;
+                font-size: 12px;
+                align-self: flex-start;
+                max-width: 100%;
+            }
+            .tool-card .tool-name {
+                font-weight: 600;
+                color: #9cdcfe;
+                margin-bottom: 6px;
+            }
+            .tool-card .tool-input {
+                font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo,
+                    monospace;
+                font-size: 11px;
+                color: #dcdcaa;
+                white-space: pre-wrap;
+                word-break: break-all;
+                max-height: 200px;
+                overflow-y: auto;
+            }
+            .tool-card .tool-output {
+                font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo,
+                    monospace;
+                font-size: 11px;
+                color: #ce9178;
+                white-space: pre-wrap;
+                word-break: break-all;
+                max-height: 200px;
+                overflow-y: auto;
+                margin-top: 6px;
+                padding-top: 6px;
+                border-top: 1px solid #3c3c3c;
+            }
+            .tool-card .tool-output.error {
+                color: #f48771;
+            }
+            .tool-card .tool-image {
+                max-width: 100%;
+                margin-top: 8px;
+                border-radius: 4px;
+                border: 1px solid #3c3c3c;
+            }
+            .typing {
+                align-self: flex-start;
+                color: #8a8a8a;
+                font-size: 13px;
+                padding: 4px 2px;
+            }
+            .chat-input {
+                display: flex;
+                gap: 8px;
+                padding: 10px;
+                border-top: 1px solid #3c3c3c;
+            }
+            #chatText {
+                flex: 1;
+                resize: none;
+                padding: 8px 10px;
+                border: 1px solid #3c3c3c;
+                border-radius: 6px;
+                background: #252526;
+                color: #e8e8e8;
+                font-size: 13px;
+                font-family: inherit;
+                outline: none;
+                min-height: 36px;
+                max-height: 120px;
+            }
+            #chatText:focus {
+                border-color: #0e639c;
+            }
+            #sendBtn {
+                padding: 8px 16px;
+                border: none;
+                border-radius: 6px;
+                background: #0e639c;
+                color: #fff;
+                font-size: 13px;
+                font-weight: 600;
+                cursor: pointer;
+                align-self: flex-end;
+            }
+            #sendBtn:hover {
+                background: #1177bb;
+            }
+            #sendBtn:disabled {
+                background: #3c3c3c;
+                color: #8a8a8a;
+                cursor: not-allowed;
+            }
+            .chat-placeholder {
+                margin: auto;
+                text-align: center;
+                color: #6f6f6f;
+                font-size: 13px;
+                padding: 20px;
             }
         </style>
     </head>
     <body>
         <div class="container">
-            <iframe
-                src="http://localhost:8501"
-                class="left"
-                allow="fullscreen"
-            ></iframe>
-            <iframe
-                src="http://localhost:6080/vnc.html?view_only=1&autoconnect=1&resize=scale"
-                class="right"
-                allow="fullscreen"
-            ></iframe>
+            <!-- Sessions panel: all chat sessions with a search filter on top -->
+            <aside class="sessions" id="sessionsPanel">
+                <div class="sessions-header">
+                    <h2>Chat Sessions</h2>
+                    <button id="newChatBtn" type="button">+ New Chat</button>
+                    <input
+                        id="sessionSearch"
+                        type="text"
+                        placeholder="Search sessions..."
+                        autocomplete="off"
+                    />
+                </div>
+                <ul class="session-list" id="sessionList"></ul>
+            </aside>
+
+            <!-- VNC content -->
+            <main class="vnc">
+                <iframe
+                    id="vnc"
+                    src="http://127.0.0.1:6080/vnc.html?&resize=scale&autoconnect=1&view_only=1&reconnect=1&reconnect_delay=2000"
+                    allow="fullscreen"
+                ></iframe>
+                <button id="toggleViewOnly" type="button">
+                    Toggle Screen Control (Off)
+                </button>
+            </main>
+
+            <!-- Chat panel: chat for the currently selected session -->
+            <aside class="chat" id="chatPanel">
+                <div class="chat-header">
+                    <span class="chat-title">Chat</span>
+                    <span class="chat-session-label" id="chatSessionLabel"
+                        >No session selected</span
+                    >
+                </div>
+                <div class="chat-messages" id="chatMessages">
+                    <div class="chat-placeholder">
+                        Select a session on the left or start a new chat to begin.
+                    </div>
+                </div>
+                <form class="chat-input" id="chatForm">
+                    <textarea
+                        id="chatText"
+                        rows="1"
+                        placeholder="Message the agent..."
+                    ></textarea>
+                    <button id="sendBtn" type="submit">Send</button>
+                </form>
+            </aside>
         </div>
+
+        <script>
+            (function () {
+                "use strict";
+
+                // ------------------------------------------------------------------
+                // State
+                // ------------------------------------------------------------------
+                var state = {
+                    sessions: [],
+                    currentSessionId: null,
+                    streaming: false,
+                    searchTerm: "",
+                };
+
+                var els = {
+                    sessionList: document.getElementById("sessionList"),
+                    sessionSearch: document.getElementById("sessionSearch"),
+                    newChatBtn: document.getElementById("newChatBtn"),
+                    chatMessages: document.getElementById("chatMessages"),
+                    chatSessionLabel: document.getElementById("chatSessionLabel"),
+                    chatForm: document.getElementById("chatForm"),
+                    chatText: document.getElementById("chatText"),
+                    sendBtn: document.getElementById("sendBtn"),
+                    toggleViewOnly: document.getElementById("toggleViewOnly"),
+                    vnc: document.getElementById("vnc"),
+                };
+
+                // ------------------------------------------------------------------
+                // Session list
+                // ------------------------------------------------------------------
+                function shortId(sessionId) {
+                    return sessionId.length > 28
+                        ? sessionId.slice(0, 10) + "..." + sessionId.slice(-8)
+                        : sessionId;
+                }
+
+                function formatTime(iso) {
+                    if (!iso) return "";
+                    var d = new Date(iso);
+                    if (isNaN(d.getTime())) return "";
+                    var now = new Date();
+                    var diff = (now - d) / 1000;
+                    if (diff < 60) return "just now";
+                    if (diff < 3600) return Math.floor(diff / 60) + "m ago";
+                    if (diff < 86400) return Math.floor(diff / 3600) + "h ago";
+                    if (diff < 86400 * 7) return Math.floor(diff / 86400) + "d ago";
+                    return d.toLocaleDateString();
+                }
+
+                function esc(text) {
+                    var div = document.createElement("div");
+                    div.textContent = String(text == null ? "" : text);
+                    return div.innerHTML;
+                }
+
+                function renderSessionList() {
+                    var term = state.searchTerm.trim().toLowerCase();
+                    var matches = state.sessions.filter(function (s) {
+                        if (!term) return true;
+                        return (
+                            s.session_id.toLowerCase().indexOf(term) !== -1 ||
+                            (s.last_preview || "").toLowerCase().indexOf(term) !== -1
+                        );
+                    });
+
+                    els.sessionList.innerHTML = "";
+                    if (matches.length === 0) {
+                        var empty = document.createElement("li");
+                        empty.className = "sessions-empty";
+                        empty.textContent = term
+                            ? "No sessions match your search."
+                            : "No chat sessions yet.";
+                        els.sessionList.appendChild(empty);
+                        return;
+                    }
+
+                    matches.forEach(function (s) {
+                        var li = document.createElement("li");
+                        li.className = "session-item";
+                        if (s.session_id === state.currentSessionId) {
+                            li.classList.add("active");
+                        }
+                        li.dataset.sessionId = s.session_id;
+
+                        var idEl = document.createElement("div");
+                        idEl.className = "session-id";
+                        idEl.textContent = shortId(s.session_id);
+
+                        var previewEl = document.createElement("div");
+                        previewEl.className = "session-preview";
+                        previewEl.textContent =
+                            s.last_preview || "(no messages yet)";
+
+                        var metaEl = document.createElement("div");
+                        metaEl.className = "session-meta";
+                        metaEl.textContent =
+                            s.message_count +
+                            " message" +
+                            (s.message_count === 1 ? "" : "s") +
+                            " \u00b7 " +
+                            formatTime(s.updated_at);
+
+                        var delBtn = document.createElement("button");
+                        delBtn.className = "session-delete";
+                        delBtn.type = "button";
+                        delBtn.title = "Delete session";
+                        delBtn.textContent = "\u2715";
+                        delBtn.addEventListener("click", function (ev) {
+                            ev.stopPropagation();
+                            deleteSession(s.session_id);
+                        });
+
+                        li.appendChild(idEl);
+                        li.appendChild(previewEl);
+                        li.appendChild(metaEl);
+                        li.appendChild(delBtn);
+                        li.addEventListener("click", function () {
+                            selectSession(s.session_id);
+                        });
+
+                        els.sessionList.appendChild(li);
+                    });
+                }
+
+                function showSessionLoading(loading) {
+                    els.sessionList.innerHTML = "";
+                    if (loading) {
+                        var li = document.createElement("li");
+                        li.className = "session-loading";
+                        li.textContent = "Loading sessions...";
+                        els.sessionList.appendChild(li);
+                    }
+                }
+
+                function refreshSessions() {
+                    fetch("/api/sessions")
+                        .then(function (resp) {
+                            if (!resp.ok) {
+                                throw new Error("Failed to load sessions: " + resp.status);
+                            }
+                            return resp.json();
+                        })
+                        .then(function (data) {
+                            state.sessions = data.sessions || [];
+                            renderSessionList();
+                        })
+                        .catch(function (err) {
+                            showSessionLoading(false);
+                            var li = document.createElement("li");
+                            li.className = "sessions-empty";
+                            li.textContent = err.message;
+                            els.sessionList.appendChild(li);
+                        });
+                }
+
+                // ------------------------------------------------------------------
+                // Chat rendering
+                // ------------------------------------------------------------------
+                function imageDataUrl(source) {
+                    var mediaType = source.media_type || "image/png";
+                    return "data:" + mediaType + ";base64," + source.data;
+                }
+
+                function makeToolCard(block) {
+                    var card = document.createElement("div");
+                    card.className = "tool-card";
+                    if (block.type === "tool_use") {
+                        var nameEl = document.createElement("div");
+                        nameEl.className = "tool-name";
+                        nameEl.textContent = "\uD83D\uDD27 " + block.name;
+                        var inputEl = document.createElement("div");
+                        inputEl.className = "tool-input";
+                        inputEl.textContent = JSON.stringify(block.input || {}, null, 2);
+                        card.appendChild(nameEl);
+                        card.appendChild(inputEl);
+                    } else if (block.type === "tool_result") {
+                        var labelEl = document.createElement("div");
+                        labelEl.className = "tool-name";
+                        labelEl.textContent = block.is_error
+                            ? "\u26A0\uFE0F Tool error"
+                            : "\u2705 Tool result";
+                        card.appendChild(labelEl);
+                        var content = block.content;
+                        var parts = Array.isArray(content) ? content : [];
+                        if (typeof content === "string") {
+                            parts = [{ type: "text", text: content }];
+                        }
+                        parts.forEach(function (part) {
+                            if (part.type === "text") {
+                                var outEl = document.createElement("div");
+                                outEl.className = "tool-output" + (block.is_error ? " error" : "");
+                                outEl.textContent = part.text;
+                                card.appendChild(outEl);
+                            } else if (part.type === "image" && part.source) {
+                                var img = document.createElement("img");
+                                img.className = "tool-image";
+                                img.src = imageDataUrl(part.source);
+                                card.appendChild(img);
+                            }
+                        });
+                    }
+                    return card;
+                }
+
+                function makeThinkingBlock(block) {
+                    var div = document.createElement("div");
+                    div.className = "thinking-block";
+                    div.textContent =
+                        "\uD83D\uDCA1 " +
+                        (block.thinking || block.text || "(thinking...)");
+                    return div;
+                }
+
+                function makeMessageEl(message) {
+                    var content = message.content;
+                    if (typeof content === "string") {
+                        content = [{ type: "text", text: content }];
+                    }
+                    if (!Array.isArray(content)) {
+                        content = [];
+                    }
+
+                    var msg = document.createElement("div");
+                    var isAssistant = message.role === "assistant";
+                    var isUser = message.role === "user";
+                    msg.className = "msg " + (isUser ? "user" : "assistant");
+
+                    content.forEach(function (block) {
+                        if (!block || typeof block !== "object") return;
+                        if (block.type === "text") {
+                            var textEl = document.createElement("div");
+                            textEl.className = "text-block";
+                            textEl.textContent = block.text;
+                            msg.appendChild(textEl);
+                        } else if (block.type === "thinking") {
+                            msg.appendChild(makeThinkingBlock(block));
+                        } else if (block.type === "tool_use") {
+                            msg.appendChild(makeToolCard(block));
+                        } else if (block.type === "tool_result") {
+                            msg.appendChild(makeToolCard(block));
+                        } else if (block.type === "image" && block.source) {
+                            var img = document.createElement("img");
+                            img.className = "tool-image";
+                            img.style.maxWidth = "100%";
+                            img.style.borderRadius = "4px";
+                            img.src = imageDataUrl(block.source);
+                            msg.appendChild(img);
+                        }
+                    });
+
+                    if (msg.childNodes.length === 0 && isAssistant) {
+                        msg.textContent = "(empty)";
+                    }
+                    return msg;
+                }
+
+                function renderChat(messages) {
+                    els.chatMessages.innerHTML = "";
+                    if (!messages || messages.length === 0) {
+                        var ph = document.createElement("div");
+                        ph.className = "chat-placeholder";
+                        ph.textContent = "No messages yet. Say hello!";
+                        els.chatMessages.appendChild(ph);
+                        return;
+                    }
+                    messages.forEach(function (message) {
+                        els.chatMessages.appendChild(makeMessageEl(message));
+                    });
+                    scrollChatToBottom();
+                }
+
+                function scrollChatToBottom() {
+                    els.chatMessages.scrollTop = els.chatMessages.scrollHeight;
+                }
+
+                function showTyping() {
+                    var el = document.createElement("div");
+                    el.className = "typing";
+                    el.id = "typingIndicator";
+                    el.textContent = "Agent is working...";
+                    els.chatMessages.appendChild(el);
+                    scrollChatToBottom();
+                }
+
+                function hideTyping() {
+                    var el = document.getElementById("typingIndicator");
+                    if (el) el.remove();
+                }
+
+                function appendStreamingText(text) {
+                    var last = els.chatMessages.lastElementChild;
+                    if (
+                        !last ||
+                        !last.classList.contains("msg") ||
+                        !last.classList.contains("assistant")
+                    ) {
+                        last = document.createElement("div");
+                        last.className = "msg assistant";
+                        els.chatMessages.appendChild(last);
+                    }
+                    var textBlock = last.querySelector(".text-block");
+                    if (!textBlock) {
+                        textBlock = document.createElement("div");
+                        textBlock.className = "text-block";
+                        last.appendChild(textBlock);
+                    }
+                    textBlock.textContent += text;
+                    scrollChatToBottom();
+                }
+
+                function appendStreamingBlock(block) {
+                    var last = els.chatMessages.lastElementChild;
+                    if (
+                        !last ||
+                        !last.classList.contains("msg") ||
+                        !last.classList.contains("assistant")
+                    ) {
+                        last = document.createElement("div");
+                        last.className = "msg assistant";
+                        els.chatMessages.appendChild(last);
+                    }
+                    if (block.type === "text") {
+                        appendStreamingText(block.text);
+                    } else if (block.type === "thinking") {
+                        last.appendChild(makeThinkingBlock(block));
+                    } else if (block.type === "tool_use") {
+                        last.appendChild(makeToolCard(block));
+                    }
+                    scrollChatToBottom();
+                }
+
+                function appendToolResult(result) {
+                    var card = document.createElement("div");
+                    card.className = "tool-card";
+                    var label = document.createElement("div");
+                    label.className = "tool-name";
+                    label.textContent = result.error
+                        ? "\u26A0\uFE0F Tool error"
+                        : "\u2705 Tool result";
+                    card.appendChild(label);
+                    var outEl = document.createElement("div");
+                    outEl.className = "tool-output" + (result.error ? " error" : "");
+                    outEl.textContent = result.output || result.error || "";
+                    card.appendChild(outEl);
+                    if (result.base64_image) {
+                        var img = document.createElement("img");
+                        img.className = "tool-image";
+                        img.src = "data:image/png;base64," + result.base64_image;
+                        card.appendChild(img);
+                    }
+                    els.chatMessages.appendChild(card);
+                    scrollChatToBottom();
+                }
+
+                function appendUserMessage(text) {
+                    var msg = document.createElement("div");
+                    msg.className = "msg user";
+                    msg.textContent = text;
+                    els.chatMessages.appendChild(msg);
+                    scrollChatToBottom();
+                }
+
+                function appendErrorMessage(message) {
+                    hideTyping();
+                    var msg = document.createElement("div");
+                    msg.className = "msg error";
+                    msg.textContent = message || "Something went wrong.";
+                    els.chatMessages.appendChild(msg);
+                    scrollChatToBottom();
+                }
+
+                function setStreaming(streaming) {
+                    state.streaming = streaming;
+                    els.sendBtn.disabled = streaming;
+                    els.chatText.disabled = streaming;
+                    if (streaming) {
+                        showTyping();
+                    } else {
+                        hideTyping();
+                    }
+                }
+
+                // ------------------------------------------------------------------
+                // History / selection
+                // ------------------------------------------------------------------
+                function selectSession(sessionId) {
+                    state.currentSessionId = sessionId;
+                    els.chatSessionLabel.textContent = shortId(sessionId);
+                    renderSessionList();
+                    els.chatMessages.innerHTML = "";
+                    var ph = document.createElement("div");
+                    ph.className = "chat-placeholder";
+                    ph.textContent = "Loading messages...";
+                    els.chatMessages.appendChild(ph);
+
+                    fetch("/api/sessions/" + encodeURIComponent(sessionId) + "/history")
+                        .then(function (resp) {
+                            if (!resp.ok) {
+                                throw new Error("Failed to load history: " + resp.status);
+                            }
+                            return resp.json();
+                        })
+                        .then(function (data) {
+                            if (state.currentSessionId !== sessionId) return;
+                            renderChat(data.messages || []);
+                        })
+                        .catch(function (err) {
+                            if (state.currentSessionId !== sessionId) return;
+                            els.chatMessages.innerHTML = "";
+                            appendErrorMessage(err.message);
+                        });
+                }
+
+                function newChat() {
+                    var sessionId =
+                        "chat-" +
+                        (window.crypto && crypto.randomUUID
+                            ? crypto.randomUUID()
+                            : Date.now().toString(36) + Math.random().toString(36).slice(2));
+                    state.currentSessionId = sessionId;
+                    els.chatSessionLabel.textContent = shortId(sessionId);
+                    renderSessionList();
+                    renderChat([]);
+                    els.chatText.focus();
+                }
+
+                function deleteSession(sessionId) {
+                    if (!window.confirm("Delete this session and its history?")) return;
+                    fetch("/api/sessions/" + encodeURIComponent(sessionId), {
+                        method: "DELETE",
+                    })
+                        .then(function (resp) {
+                            if (!resp.ok && resp.status !== 404) {
+                                throw new Error("Failed to delete session: " + resp.status);
+                            }
+                            if (state.currentSessionId === sessionId) {
+                                state.currentSessionId = null;
+                                els.chatSessionLabel.textContent = "No session selected";
+                                renderChat([]);
+                            }
+                            refreshSessions();
+                        })
+                        .catch(function (err) {
+                            window.alert(err.message);
+                        });
+                }
+
+                // ------------------------------------------------------------------
+                // Chat (SSE over fetch streaming)
+                // ------------------------------------------------------------------
+                function sendMessage(text) {
+                    if (!state.currentSessionId) {
+                        newChat();
+                    }
+                    if (!state.currentSessionId || state.streaming) return;
+
+                    appendUserMessage(text);
+                    els.chatText.value = "";
+                    els.chatText.style.height = "auto";
+                    setStreaming(true);
+
+                    var payload = {
+                        session_id: state.currentSessionId,
+                        message: text,
+                    };
+
+                    fetch("/api/chat", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify(payload),
+                    })
+                        .then(function (resp) {
+                            if (!resp.ok || !resp.body) {
+                                throw new Error("Chat request failed: " + resp.status);
+                            }
+                            var reader = resp.body.getReader();
+                            var decoder = new TextDecoder();
+                            var buffer = "";
+                            var done = false;
+
+                            function pump() {
+                                return reader.read().then(function (chunk) {
+                                    if (chunk.done) {
+                                        setStreaming(false);
+                                        refreshSessions();
+                                        return;
+                                    }
+                                    buffer += decoder.decode(chunk.value, {
+                                        stream: true,
+                                    });
+                                    var idx;
+                                    while ((idx = buffer.indexOf("\n\n")) !== -1) {
+                                        var raw = buffer.slice(0, idx);
+                                        buffer = buffer.slice(idx + 2);
+                                        raw.split("\n").forEach(function (line) {
+                                            if (line.indexOf("data: ") !== 0) return;
+                                            var event;
+                                            try {
+                                                event = JSON.parse(line.slice(6));
+                                            } catch (e) {
+                                                return;
+                                            }
+                                            handleEvent(event);
+                                        });
+                                    }
+                                    return pump();
+                                });
+                            }
+
+                            return pump();
+                        })
+                        .catch(function (err) {
+                            setStreaming(false);
+                            appendErrorMessage(err.message);
+                        });
+                }
+
+                function handleEvent(event) {
+                    switch (event.type) {
+                        case "start":
+                            break;
+                        case "assistant_block":
+                            appendStreamingBlock(event.block);
+                            break;
+                        case "tool_result":
+                            appendToolResult(event.result);
+                            break;
+                        case "done":
+                            if (event.messages) {
+                                renderChat(event.messages);
+                            }
+                            break;
+                        case "error":
+                            appendErrorMessage(event.message);
+                            break;
+                        default:
+                            break;
+                    }
+                }
+
+                // ------------------------------------------------------------------
+                // Wire up UI
+                // ------------------------------------------------------------------
+                els.sessionSearch.addEventListener("input", function () {
+                    state.searchTerm = els.sessionSearch.value;
+                    renderSessionList();
+                });
+
+                els.newChatBtn.addEventListener("click", newChat);
+
+                els.chatForm.addEventListener("submit", function (ev) {
+                    ev.preventDefault();
+                    var text = els.chatText.value.trim();
+                    if (text) sendMessage(text);
+                });
+
+                els.chatText.addEventListener("keydown", function (ev) {
+                    if (ev.key === "Enter" && !ev.shiftKey) {
+                        ev.preventDefault();
+                        els.chatForm.dispatchEvent(new Event("submit", {
+                            cancelable: true,
+                        }));
+                    }
+                });
+
+                els.toggleViewOnly.addEventListener("click", function () {
+                    var currentSrc = els.vnc.src;
+                    if (currentSrc.indexOf("view_only=1") !== -1) {
+                        els.vnc.src = currentSrc.replace("view_only=1", "view_only=0");
+                        els.toggleViewOnly.textContent = "Toggle Screen Control (On)";
+                    } else {
+                        els.vnc.src = currentSrc.replace("view_only=0", "view_only=1");
+                        els.toggleViewOnly.textContent = "Toggle Screen Control (Off)";
+                    }
+                });
+
+                refreshSessions();
+            })();
+        </script>
     </body>
 </html>

@@ -1,0 +1,14 @@
+version: "3.1"
+
+services:
+  postgresql:
+    image: postgres:12-alpine
+    container_name: postgresql
+    environment:
+        POSTGRES_DB: postgres
+        POSTGRES_USER: "postgres"
+        POSTGRES_PASSWORD: "postgres"
+    ports:
+      - 5432:5432
+    volumes:
+      - ./testdata/postgres12:/var/lib/postgresql/data
