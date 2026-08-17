@@ -20,7 +20,7 @@ This repository helps you get started with computer use on Claude, with referenc
 - Build files to create a Docker container with all necessary dependencies
 - A computer use agent loop using the Claude API, Bedrock, or Vertex to access Claude Opus 4.5, Claude Sonnet 4.5, Claude Sonnet 4, Claude Opus 4, Claude Haiku 4.5, Claude 3.7 Sonnet, and Claude 3.5 Sonnet models
 - Anthropic-defined computer use tools
-- A streamlit app for interacting with the agent loop
+- A FastAPI backend (`computer_use_demo/app.py`) exposing the agent loop as a streaming chat API
 
 > [!TIP]
 > **Looking for production-readiness patterns?** This demo is a deliberately minimal, containerized reference: it shows the essential agent loop running against a Linux desktop in Docker with X11 + VNC. If you want to see common patterns for making computer-use agents more reliable and cost-effective — explicit tool definitions, image sizing and pruning, prompt caching, server-side compaction, batched tool calls, a sandboxed shell, and trajectory recording — see the [Computer Use Best Practices](../computer-use-best-practices) quickstart, which runs natively on macOS (no container) and pairs with Anthropic's [computer-use best-practices guide](https://claude.com/blog/best-practices-for-computer-and-browser-use-with-claude).
@@ -46,7 +46,6 @@ docker run \
     -e ANTHROPIC_API_KEY=$ANTHROPIC_API_KEY \
     -v $HOME/.anthropic:/home/computeruse/.anthropic \
     -p 5900:5900 \
-    -p 8501:8501 \
     -p 6080:6080 \
     -p 8080:8080 \
     -it ghcr.io/anthropics/anthropic-quickstarts:computer-use-demo-latest
@@ -73,7 +72,6 @@ docker run \
     -v $HOME/.aws:/home/computeruse/.aws \
     -v $HOME/.anthropic:/home/computeruse/.anthropic \
     -p 5900:5900 \
-    -p 8501:8501 \
     -p 6080:6080 \
     -p 8080:8080 \
     -it ghcr.io/anthropics/anthropic-quickstarts:computer-use-demo-latest
@@ -95,7 +93,6 @@ docker run \
     -e AWS_REGION=us-west-2 \
     -v $HOME/.anthropic:/home/computeruse/.anthropic \
     -p 5900:5900 \
-    -p 8501:8501 \
     -p 6080:6080 \
     -p 8080:8080 \
     -it ghcr.io/anthropics/anthropic-quickstarts:computer-use-demo-latest
@@ -118,7 +115,6 @@ docker run \
     -e ANTHROPIC_VERTEX_PROJECT_ID=$VERTEX_PROJECT_ID \
     -v $HOME/.config/gcloud/application_default_credentials.json:/home/computeruse/.config/gcloud/application_default_credentials.json \
     -p 5900:5900 \
-    -p 8501:8501 \
     -p 6080:6080 \
     -p 8080:8080 \
     -it computer-use-demo
@@ -137,9 +133,28 @@ The container stores settings like the API key and custom system prompt in `~/.a
 
 Alternative access points:
 
-- Streamlit interface only: [http://localhost:8501](http://localhost:8501)
+- FastAPI backend / API docs: [http://localhost:8080/docs](http://localhost:8080/docs)
+- Chat API: `POST http://localhost:8080/api/chat` (SSE stream; requires a `session_id`)
 - Desktop view only: [http://localhost:6080/vnc.html](http://localhost:6080/vnc.html)
 - Direct VNC connection: `vnc://localhost:5900` (for VNC clients)
+
+## Chat history persistence
+
+The FastAPI backend persists chat history (text and screenshots) through the
+`sibling session_manager micro service`, which stores messages in Postgres keyed
+by a unique `session_id` (client-supplied). To enable persistence, run the
+session_manager next to a Postgres instance and point the backend at it:
+
+```bash
+# on the host (see ../session_manager)
+cd ../session_manager && uvicorn app:app --host 0.0.0.0 --port 8000
+
+# when running the docker container, the backend reaches the host service via:
+export SESSION_MANAGER_URL=http://docker.for.mac.host.internal:8000
+```
+
+Without the session_manager, `/api/chat` still works but emits an `error` event
+instead of loading/saving history.
 
 ## Screen size
 
@@ -150,7 +165,6 @@ docker run \
     -e ANTHROPIC_API_KEY=$ANTHROPIC_API_KEY \
     -v $HOME/.anthropic:/home/computeruse/.anthropic \
     -p 5900:5900 \
-    -p 8501:8501 \
     -p 6080:6080 \
     -p 8080:8080 \
     -e WIDTH=1920 \
@@ -177,7 +191,6 @@ docker run \
     -v $(pwd)/computer_use_demo:/home/computeruse/computer_use_demo/ `# mount local python module for development` \
     -v $HOME/.anthropic:/home/computeruse/.anthropic \
     -p 5900:5900 \
-    -p 8501:8501 \
     -p 6080:6080 \
     -p 8080:8080 \
     -it computer-use-demo:local  # can also use ghcr.io/anthropics/anthropic-quickstarts:computer-use-demo-latest

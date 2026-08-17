@@ -39,7 +39,7 @@ from .tools import (
 PROMPT_CACHING_BETA_FLAG = "prompt-caching-2024-07-31"
 
 # How the model's reasoning is requested. Which modes a given model supports is
-# declared per-model in streamlit.py (MODEL_TO_MODEL_CONF):
+# declared per-model in model_config.py (MODEL_TO_MODEL_CONF):
 # - "adaptive": the model decides how much to think, steered by an effort level
 #   (Claude Opus 4.6 / Sonnet 4.6 and newer). Sent as
 #   thinking={"type": "adaptive"} plus output_config={"effort": ...}.
@@ -154,7 +154,7 @@ async def sampling_loop(
             }
 
         # Call the API
-        # we use raw_response to provide debug information to streamlit. Your
+        # we use raw_response to provide debug information to the API backend. Your
         # implementation may be able call the SDK directly with:
         # `response = client.messages.create(...)` instead.
         try:
